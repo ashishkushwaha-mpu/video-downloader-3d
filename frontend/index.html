@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎬 3D Video Downloader - Premium Experience</title>
+    
+    <!-- Styles -->
+    <link rel="stylesheet" href="styles/style.css">
+    <link rel="stylesheet" href="styles/animations.css">
+    <link rel="stylesheet" href="styles/responsive.css">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='75' font-size='75'>🎬</text></svg>">
+</head>
+<body>
+    <!-- Background -->
+    <div class="background"></div>
+    <div class="stars"></div>
+    
+    <!-- 3D Canvas -->
+    <canvas id="scene-canvas"></canvas>
+    
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo-wrapper">
+                    <h1 class="logo">🎬 Video Downloader</h1>
+                    <p class="subtitle">Premium 3D Experience</p>
+                </div>
+                <div class="header-info">
+                    <button class="info-btn" id="info-btn" aria-label="Information">ℹ️</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Hero Section -->
+        <main class="hero">
+            <!-- 3D Input Card -->
+            <div class="input-card glass-card" id="input-card">
+                <div class="card-glow"></div>
+                <div class="card-content">
+                    <div class="input-header">
+                        <h2>Paste Video Link</h2>
+                        <p class="input-hint">YouTube, Instagram, TikTok & more</p>
+                    </div>
+
+                    <!-- Input Field -->
+                    <div class="input-wrapper">
+                        <input 
+                            type="text" 
+                            id="video-url" 
+                            class="video-input" 
+                            placeholder="https://www.youtube.com/watch?v=..."
+                            autocomplete="off"
+                        >
+                        <div class="input-border"></div>
+                    </div>
+
+                    <!-- Download Button -->
+                    <button class="download-btn" id="download-btn">
+                        <span class="btn-text">Download</span>
+                        <span class="btn-icon">⬇️</span>
+                        <div class="btn-glow"></div>
+                    </button>
+
+                    <!-- Status Message -->
+                    <div class="status-message" id="status-message"></div>
+                </div>
+            </div>
+
+            <!-- Floating Stats -->
+            <div class="floating-stats">
+                <div class="stat-item" id="stat-1">
+                    <span class="stat-number">∞</span>
+                    <span class="stat-label">Videos</span>
+                </div>
+                <div class="stat-item" id="stat-2">
+                    <span class="stat-number">⚡</span>
+                    <span class="stat-label">Fast</span>
+                </div>
+                <div class="stat-item" id="stat-3">
+                    <span class="stat-number">🔒</span>
+                    <span class="stat-label">Secure</span>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p class="disclaimer">
+                ⚠️ <strong>Disclaimer:</strong> This tool is for personal use only. 
+                We do not host copyrighted content. Respect platform terms of service.
+            </p>
+            <div class="footer-links">
+                <a href="#" class="footer-link">Privacy</a>
+                <span class="separator">•</span>
+                <a href="#" class="footer-link">Terms</a>
+                <span class="separator">•</span>
+                <a href="#" class="footer-link">Contact</a>
+            </div>
+            <p class="footer-credit">Built with ❤️ - High-performance & Secure</p>
+        </footer>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="loader-3d">
+            <div class="loader-ring"></div>
+            <div class="loader-ring"></div>
+            <div class="loader-ring"></div>
+            <span class="loader-text">Processing...</span>
+        </div>
+    </div>
+
+    <!-- Alert Modal -->
+    <div class="alert-modal" id="alert-modal">
+        <div class="alert-content">
+            <div class="alert-close" id="alert-close">×</div>
+            <div class="alert-icon" id="alert-icon"></div>
+            <h3 class="alert-title" id="alert-title"></h3>
+            <p class="alert-message" id="alert-message"></p>
+            <button class="alert-button" id="alert-button">OK</button>
+        </div>
+    </div>
+
+    <!-- Info Modal -->
+    <div class="modal" id="info-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>About This Tool</h2>
+                <button class="modal-close" id="modal-close">×</button>
+            </div>
+            <div class="modal-body">
+                <h3>🎬 3D Video Downloader</h3>
+                <p>A premium web application that lets you download videos from your favorite platforms with a stunning 3D interface.</p>
+
+                <h4>✨ Features</h4>
+                <ul>
+                    <li>Download from YouTube, Instagram, TikTok, and more</li>
+                    <li>Real-time streaming and fast processing</li>
+                    <li>Secure and private - no data storage</li>
+                    <li>Beautiful 3D animated interface</li>
+                    <li>Fully responsive design</li>
+                </ul>
+
+                <h4>⚠️ Important</h4>
+                <p>This tool is <strong>for personal use only</strong>. Always respect:</p>
+                <ul>
+                    <li>Copyright laws</li>
+                    <li>Platform terms of service</li>
+                    <li>Creator rights</li>
+                </ul>
+
+                <h4>📱 Supported Platforms</h4>
+                <p>YouTube • Instagram • TikTok • Facebook • Twitter • Vimeo • Dailymotion • Twitch • Reddit • Pinterest</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- GSAP for smooth animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <!-- JavaScript Files -->
+    <script src="js/three-setup.js"></script>
+    <script src="js/animations.js"></script>
+    <script src="js/api-client.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

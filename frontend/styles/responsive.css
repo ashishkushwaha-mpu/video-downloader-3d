@@ -1,0 +1,338 @@
+/* Responsive Design */
+
+/* Tablets (768px and below) */
+@media (max-width: 768px) {
+    :root {
+        --spacing-2xl: 2rem;
+        --spacing-3xl: 3rem;
+    }
+
+    .header {
+        padding: var(--spacing-lg) var(--spacing-lg);
+    }
+
+    .header-content {
+        flex-direction: column;
+        gap: var(--spacing-md);
+    }
+
+    .logo {
+        font-size: 1.5rem;
+    }
+
+    .hero {
+        padding: var(--spacing-lg);
+    }
+
+    .input-card {
+        max-width: 100%;
+        padding: var(--spacing-2xl) var(--spacing-lg);
+    }
+
+    .input-header h2 {
+        font-size: 1.5rem;
+    }
+
+    .floating-stats {
+        flex-direction: column;
+        gap: var(--spacing-lg);
+        bottom: var(--spacing-2xl);
+        width: 100%;
+        padding: 0 var(--spacing-lg);
+    }
+
+    .stat-item {
+        flex-direction: row;
+        width: 100%;
+        justify-content: center;
+    }
+
+    .footer {
+        padding: var(--spacing-lg);
+    }
+
+    .disclaimer {
+        font-size: 0.75rem;
+    }
+
+    .modal-content {
+        margin: var(--spacing-lg);
+        max-height: 90vh;
+    }
+}
+
+/* Mobile (480px and below) */
+@media (max-width: 480px) {
+    :root {
+        --spacing-2xl: 1.5rem;
+        --spacing-3xl: 2rem;
+        --spacing-xl: 1rem;
+    }
+
+    /* Disable 3D Canvas on small devices for performance */
+    #scene-canvas {
+        display: none;
+    }
+
+    /* Adjust background */
+    .background {
+        background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 100%);
+    }
+
+    .header {
+        padding: var(--spacing-md) var(--spacing-md);
+    }
+
+    .logo {
+        font-size: 1.25rem;
+    }
+
+    .subtitle {
+        font-size: 0.65rem;
+    }
+
+    .info-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 1rem;
+    }
+
+    .hero {
+        padding: var(--spacing-md);
+        justify-content: flex-start;
+        padding-top: var(--spacing-2xl);
+    }
+
+    .input-card {
+        padding: var(--spacing-xl) var(--spacing-md);
+        border-radius: var(--radius-lg);
+    }
+
+    .input-header h2 {
+        font-size: 1.25rem;
+    }
+
+    .input-header p {
+        font-size: 0.75rem;
+    }
+
+    .video-input {
+        padding: var(--spacing-sm) var(--spacing-md);
+        font-size: 0.9rem;
+    }
+
+    .download-btn {
+        padding: var(--spacing-sm) var(--spacing-lg);
+        font-size: 0.9rem;
+    }
+
+    .btn-icon {
+        font-size: 1rem;
+    }
+
+    .floating-stats {
+        flex-direction: column;
+        gap: var(--spacing-md);
+        bottom: var(--spacing-lg);
+        width: calc(100% - var(--spacing-lg) * 2);
+    }
+
+    .stat-item {
+        padding: var(--spacing-sm) var(--spacing-md);
+        font-size: 0.9rem;
+    }
+
+    .stat-number {
+        font-size: 1.5rem;
+    }
+
+    .footer {
+        padding: var(--spacing-md);
+    }
+
+    .disclaimer {
+        font-size: 0.7rem;
+        line-height: 1.4;
+    }
+
+    .footer-links {
+        gap: var(--spacing-sm);
+        font-size: 0.7rem;
+    }
+
+    .footer-credit {
+        font-size: 0.7rem;
+    }
+
+    .modal-content {
+        width: calc(100% - var(--spacing-lg) * 2);
+        margin: var(--spacing-lg);
+    }
+
+    .modal-header {
+        padding: var(--spacing-lg);
+    }
+
+    .modal-header h2 {
+        font-size: 1.25rem;
+    }
+
+    .modal-body {
+        padding: var(--spacing-lg);
+    }
+
+    .modal-body h3 {
+        font-size: 1.1rem;
+    }
+
+    .modal-body h4 {
+        font-size: 0.9rem;
+    }
+
+    .alert-content {
+        width: calc(100% - var(--spacing-lg) * 2);
+        padding: var(--spacing-lg);
+    }
+
+    .alert-title {
+        font-size: 1.1rem;
+    }
+
+    .alert-message {
+        font-size: 0.85rem;
+    }
+}
+
+/* Small Mobile (360px and below) */
+@media (max-width: 360px) {
+    .logo {
+        font-size: 1rem;
+    }
+
+    .input-header h2 {
+        font-size: 1.1rem;
+    }
+
+    .download-btn {
+        font-size: 0.8rem;
+        padding: var(--spacing-sm) var(--spacing-md);
+    }
+
+    .input-card {
+        padding: var(--spacing-lg) var(--spacing-sm);
+        gap: var(--spacing-md);
+    }
+
+    .floating-stats {
+        display: none;
+    }
+}
+
+/* Landscape Mobile */
+@media (max-height: 600px) and (orientation: landscape) {
+    .hero {
+        padding: var(--spacing-md);
+    }
+
+    .input-card {
+        padding: var(--spacing-lg);
+    }
+
+    .floating-stats {
+        display: none;
+    }
+
+    .footer {
+        padding: var(--spacing-sm);
+    }
+
+    .disclaimer {
+        display: none;
+    }
+}
+
+/* Touch Device Optimizations */
+@media (hover: none) and (pointer: coarse) {
+    .download-btn {
+        padding: var(--spacing-md) var(--spacing-2xl);
+        min-height: 48px;
+        font-size: 1rem;
+    }
+
+    .info-btn {
+        min-height: 48px;
+        min-width: 48px;
+    }
+
+    .footer-link {
+        padding: var(--spacing-sm) var(--spacing-md);
+    }
+
+    /* Remove hover animations on touch devices */
+    .download-btn:hover {
+        transform: none;
+    }
+
+    .input-card:hover {
+        border-color: rgba(0, 212, 255, 0.15);
+        box-shadow: 
+            0 8px 32px rgba(0, 0, 0, 0.4),
+            inset 0 1px 1px rgba(255, 255, 255, 0.1),
+            inset 0 -1px 1px rgba(0, 0, 0, 0.5);
+    }
+}
+
+/* High DPI / Retina Displays */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+    .stars {
+        background-size: 400px 400px;
+    }
+}
+
+/* Dark Mode Preference (already dark by default) */
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg-primary: #0a0e27;
+        --bg-secondary: #141829;
+        --bg-tertiary: #1a1f3a;
+    }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    .input-card {
+        animation: none;
+    }
+
+    .download-btn {
+        animation: none;
+    }
+
+    .floating-stats {
+        animation: none;
+    }
+}
+
+/* Print Styles */
+@media print {
+    .header,
+    .footer,
+    .floating-stats,
+    .info-btn,
+    .download-btn {
+        display: none;
+    }
+
+    .input-card {
+        border: 1px solid #000;
+        box-shadow: none;
+    }
+}
