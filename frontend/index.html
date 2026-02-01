@@ -59,19 +59,52 @@
                         <div class="input-border"></div>
                     </div>
 
-                    <!-- Download Button -->
-                    <button class="download-btn" id="download-btn">
-                        <span class="btn-text">Download</span>
-                        <span class="btn-icon">⬇️</span>
-                        <div class="btn-glow"></div>
-                    </button>
+                    <!-- Button Group -->
+                    <div class="button-group">
+                        <button class="options-btn" id="options-btn">
+                            <span class="btn-text">Get Options</span>
+                            <span class="btn-icon">🎬</span>
+                            <div class="btn-glow"></div>
+                        </button>
+                        <button class="download-btn" id="download-btn" disabled>
+                            <span class="btn-text">Download</span>
+                            <span class="btn-icon">⬇️</span>
+                            <div class="btn-glow"></div>
+                        </button>
+                    </div>
+
+                    <!-- Quality Options Panel -->
+                    <div class="quality-panel" id="quality-panel">
+                        <div class="quality-header">
+                            <h3>📺 Select Quality</h3>
+                            <button class="close-panel" id="close-panel">✕</button>
+                        </div>
+                        
+                        <div class="quality-content">
+                            <!-- Video Qualities -->
+                            <div class="quality-section">
+                                <h4>🎬 Video Qualities</h4>
+                                <div class="quality-list" id="video-quality-list">
+                                    <div class="quality-loading">Loading quality options...</div>
+                                </div>
+                            </div>
+
+                            <!-- Audio Options -->
+                            <div class="quality-section">
+                                <h4>🎵 Audio Only</h4>
+                                <div class="quality-list" id="audio-quality-list">
+                                    <div class="quality-loading">Loading audio options...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
                     <!-- Status Message -->
                     <div class="status-message" id="status-message"></div>
                 </div>
             </div>
 
-            <!-- Floating Stats -->
+            <!-- Floating Stats 
             <div class="floating-stats">
                 <div class="stat-item" id="stat-1">
                     <span class="stat-number">∞</span>
@@ -86,7 +119,7 @@
                     <span class="stat-label">Secure</span>
                 </div>
             </div>
-        </main>
+        </main> -->
 
         <!-- Footer -->
         <footer class="footer">

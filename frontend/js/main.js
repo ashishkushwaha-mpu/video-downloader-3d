@@ -7,6 +7,10 @@ class VideoDownloaderApp {
     constructor() {
         this.isLoading = false;
         this.currentDownload = null;
+        this.selectedVideoFormat = null;
+        this.selectedAudioFormat = null;
+        this.audioOnlyDownload = false;
+        this.qualitySelected = false;
         this.init();
     }
 
@@ -20,7 +24,14 @@ class VideoDownloaderApp {
         // Input elements
         this.videoUrlInput = document.getElementById('video-url');
         this.downloadBtn = document.getElementById('download-btn');
+        this.optionsBtn = document.getElementById('options-btn');
         this.statusMessage = document.getElementById('status-message');
+
+        // Quality panel elements
+        this.qualityPanel = document.getElementById('quality-panel');
+        this.closePanel = document.getElementById('close-panel');
+        this.videoQualityList = document.getElementById('video-quality-list');
+        this.audioQualityList = document.getElementById('audio-quality-list');
 
         // Modal elements
         this.infoBtn = document.getElementById('info-btn');
@@ -43,9 +54,21 @@ class VideoDownloaderApp {
         // Download button
         this.downloadBtn.addEventListener('click', () => this.handleDownload());
 
+        // Options button
+        this.optionsBtn.addEventListener('click', () => this.handleGetOptions());
+        
+        // Close panel
+        this.closePanel.addEventListener('click', () => this.closeQualityPanel());
+        this.qualityPanel.addEventListener('click', (e) => {
+            // Only close if clicking the backdrop (::before pseudo-element or direct on panel bg)
+            if (e.target === this.qualityPanel && !e.target.closest('.quality-content')) {
+                this.closeQualityPanel();
+            }
+        });
+
         // Input field - allow download on Enter
         this.videoUrlInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') this.handleDownload();
+            if (e.key === 'Enter') this.handleGetOptions();
         });
 
         // Clear status on input focus
@@ -92,17 +115,44 @@ class VideoDownloaderApp {
             return;
         }
 
+        // Check if quality is selected
+        if (!this.qualitySelected) {
+            this.showStatus('Please select a quality first', 'warning');
+            animController.shakeElement(this.downloadBtn);
+            return;
+        }
+
         // Proceed with download
         await this.downloadVideo(url);
     }
 
-    async downloadVideo(url) {
+    async handleGetOptions() {
+        const url = this.videoUrlInput.value.trim();
+
+        // Validation
+        if (!url) {
+            this.showStatus('Please paste a video URL', 'warning');
+            animController.shakeElement(this.videoUrlInput);
+            return;
+        }
+
+        if (!this.isValidURL(url)) {
+            this.showStatus('Please enter a valid URL', 'error');
+            animController.shakeElement(this.videoUrlInput);
+            return;
+        }
+
+        // Get video options
+        await this.getVideoOptions(url);
+    }
+
+    async getVideoOptions(url) {
         if (this.isLoading) return;
 
         this.isLoading = true;
-        this.downloadBtn.disabled = true;
+        this.optionsBtn.disabled = true;
         animController.showLoader();
-        this.showStatus('Processing... This may take a moment', 'info');
+        this.showStatus('Fetching video information...', 'info');
 
         try {
             // Check if backend is available
@@ -111,16 +161,221 @@ class VideoDownloaderApp {
                 throw new Error('Backend server is not available. Please check your connection.');
             }
 
-            // Make download request
-            const result = await apiClient.downloadVideo(url);
+            // Get video info
+            const result = await apiClient.getVideoInfo(url);
 
             if (result.status === 'success') {
-                this.showStatus('✓ Download ready!', 'success');
+                this.showStatus('✓ Video options loaded!', 'success');
                 animController.hideLoader();
 
-                // Wait a moment before showing download alert
+                // Display quality options
+                this.displayQualityOptions(result);
+                this.openQualityPanel();
+            } else {
+                throw new Error(result.message || 'Failed to get video options');
+            }
+        } catch (error) {
+            animController.hideLoader();
+            console.error('Video info error:', error);
+
+            const errorMessage = error.message.includes('500')
+                ? 'Service is currently unavailable'
+                : error.message;
+
+            this.showStatus(`Error: ${errorMessage}`, 'error');
+            animController.shakeElement(this.optionsBtn);
+            this.showErrorAlert(errorMessage);
+        } finally {
+            this.isLoading = false;
+            this.optionsBtn.disabled = false;
+        }
+    }
+
+    displayQualityOptions(videoInfo) {
+        // Store current video info for download
+        this.currentVideoInfo = videoInfo;
+        this.qualitySelected = false;
+        this.selectedVideoFormat = null;
+        this.selectedAudioFormat = null;
+        this.audioOnlyDownload = false;
+
+        // Clear lists
+        this.videoQualityList.innerHTML = '';
+        this.audioQualityList.innerHTML = '';
+
+        // Update download button state
+        this.updateDownloadButtonState();
+
+        // Display video qualities
+        if (videoInfo.video_formats && videoInfo.video_formats.length > 0) {
+            videoInfo.video_formats.forEach((format, index) => {
+                const button = document.createElement('button');
+                button.className = 'quality-item';
+                button.type = 'button';
+                button.setAttribute('data-quality-type', 'video');
+                button.setAttribute('data-format-id', format.format_id);
+                button.innerHTML = `
+                    <span class="quality-item-label">${format.quality}</span>
+                    <span class="quality-item-size">${format.filesize_str}</span>
+                `;
+                
+                button.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    this.selectQuality('video', format, button);
+                });
+                
+                this.videoQualityList.appendChild(button);
+            });
+        } else {
+            this.videoQualityList.innerHTML = '<div class="quality-loading">No video formats available</div>';
+        }
+
+        // Display audio options
+        if (videoInfo.audio_formats && videoInfo.audio_formats.length > 0) {
+            // Add audio-only download option first
+            const audioOnlyBtn = document.createElement('button');
+            audioOnlyBtn.className = 'quality-item';
+            audioOnlyBtn.type = 'button';
+            audioOnlyBtn.setAttribute('data-quality-type', 'audio-only');
+            audioOnlyBtn.innerHTML = `
+                <span class="quality-item-label">🎵 Best Audio</span>
+                <span class="quality-item-size">Auto</span>
+            `;
+            audioOnlyBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                this.selectQuality('audio-only', { ext: 'best' }, audioOnlyBtn);
+            });
+            this.audioQualityList.appendChild(audioOnlyBtn);
+
+            // Add individual audio formats
+            videoInfo.audio_formats.forEach((format, index) => {
+                const button = document.createElement('button');
+                button.className = 'quality-item';
+                button.type = 'button';
+                button.setAttribute('data-quality-type', 'audio');
+                button.setAttribute('data-format-id', format.format_id);
+                button.innerHTML = `
+                    <span class="quality-item-label">🎵 ${format.ext.toUpperCase()}</span>
+                    <span class="quality-item-size">${format.filesize_str}</span>
+                `;
+                button.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    this.selectQuality('audio', format, button);
+                });
+                this.audioQualityList.appendChild(button);
+            });
+        } else {
+            this.audioQualityList.innerHTML = '<div class="quality-loading">No audio formats available</div>';
+        }
+    }
+
+    selectQuality(type, format, buttonElement) {
+        // Remove selected class from all items in both lists
+        document.querySelectorAll('.quality-item').forEach(btn => {
+            btn.classList.remove('selected');
+        });
+
+        // Add selected class to clicked button
+        buttonElement.classList.add('selected');
+
+        // Update state based on type
+        if (type === 'video') {
+            this.selectedVideoFormat = format;
+            this.selectedAudioFormat = null;
+            this.audioOnlyDownload = false;
+        } else if (type === 'audio') {
+            this.selectedAudioFormat = format;
+            this.selectedVideoFormat = null;
+            this.audioOnlyDownload = false;
+        } else if (type === 'audio-only') {
+            this.audioOnlyDownload = true;
+            this.selectedAudioFormat = null;
+            this.selectedVideoFormat = null;
+        }
+
+        // Mark as selected
+        this.qualitySelected = true;
+        
+        // Update button state
+        this.updateDownloadButtonState();
+        
+        this.showStatus(`✓ ${type === 'video' ? format.quality : 'Audio'} selected`, 'success');
+    }
+
+    updateDownloadButtonState() {
+        if (this.qualitySelected) {
+            this.downloadBtn.disabled = false;
+            this.downloadBtn.style.opacity = '1';
+            this.downloadBtn.style.cursor = 'pointer';
+        } else {
+            this.downloadBtn.disabled = true;
+            this.downloadBtn.style.opacity = '0.5';
+            this.downloadBtn.style.cursor = 'not-allowed';
+        }
+    }
+
+    openQualityPanel() {
+        this.qualityPanel.classList.add('active');
+    }
+
+    closeQualityPanel() {
+        this.qualityPanel.classList.remove('active');
+    }
+
+    async downloadVideo(url) {
+        if (this.isLoading) return;
+
+        this.isLoading = true;
+        this.downloadBtn.disabled = true;
+        animController.showLoader();
+        this.showStatus('Starting download... Please wait', 'info');
+
+        try {
+            // Check if backend is available
+            const isAvailable = await apiClient.isBackendAvailable();
+            if (!isAvailable) {
+                throw new Error('Backend server is not available. Please check your connection.');
+            }
+
+            // Prepare format ID based on selected quality
+            let formatId = null;
+            let audioOnly = false;
+
+            if (this.selectedVideoFormat) {
+                formatId = this.selectedVideoFormat.format_id;
+            } else if (this.selectedAudioFormat) {
+                formatId = this.selectedAudioFormat.format_id;
+            } else if (this.audioOnlyDownload) {
+                audioOnly = true;
+            }
+
+            this.showStatus(`Downloading... This may take a moment`, 'info');
+
+            // Use direct download endpoint - streams file to browser
+            const result = await apiClient.downloadDirect(url, formatId, audioOnly);
+
+            if (result.success) {
+                animController.hideLoader();
+                this.showStatus('✓ Preparing download...', 'success');
+
+                // Trigger browser download
                 setTimeout(() => {
-                    this.showDownloadAlert(result);
+                    this.triggerFileDownload(result.blob, result.filename);
+                    this.showStatus('✓ Download completed!', 'success');
+                    
+                    // Reset form
+                    setTimeout(() => {
+                        this.videoUrlInput.value = '';
+                        this.qualityPanel.classList.remove('active');
+                        this.qualitySelected = false;
+                        this.updateDownloadButtonState();
+                        this.selectedVideoFormat = null;
+                        this.selectedAudioFormat = null;
+                        this.statusMessage.textContent = '';
+                    }, 1500);
                 }, 500);
             } else {
                 throw new Error(result.message || 'Download failed');
@@ -142,54 +397,36 @@ class VideoDownloaderApp {
         }
     }
 
-    showDownloadAlert(result) {
-        this.alertIcon.textContent = '✓';
-        this.alertTitle.textContent = 'Download Ready!';
-        this.alertMessage.innerHTML = `
-            <strong>Filename:</strong> ${result.filename}<br>
-            <strong>Size:</strong> ${result.size}<br>
-            <br>
-            <p style="font-size: 0.9rem; color: var(--text-tertiary);">
-                Click the button below to download your video. 
-                The file will expire in 1 hour.
-            </p>
-        `;
-
-        this.alertButton.textContent = '⬇️ Download Now';
-        this.alertButton.onclick = () => {
-            this.initiateDownload(result.filename);
-            this.closeAlert();
-        };
-
-        animController.showModal('alert-modal');
-        animController.animateSuccess(this.alertIcon);
-    }
-
-    showErrorAlert(message) {
-        this.alertIcon.textContent = '✕';
-        this.alertTitle.textContent = 'Oops! Something went wrong';
-        this.alertMessage.textContent = message;
-        this.alertButton.textContent = 'OK';
-        this.alertButton.onclick = () => this.closeAlert();
-
-        animController.showModal('alert-modal');
-    }
-
-    async initiateDownload(filename) {
+    triggerFileDownload(blob, filename) {
+        /**
+         * Direct local download - works on mobile and desktop
+         * Uses Blob URL to trigger native browser download
+         */
         try {
-            animController.showLoader();
-            const blob = await apiClient.downloadFile(filename);
-            APIClient.downloadBlob(blob, filename);
-            animController.hideLoader();
-            this.showStatus('✓ Download completed!', 'success');
-
-            // Clear input
-            this.videoUrlInput.value = '';
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            
+            // For mobile compatibility
+            if (navigator.userAgent.match(/iPhone|iPad|iPod|Android/i)) {
+                // Mobile: open in new tab/window
+                link.target = '_blank';
+            }
+            
+            document.body.appendChild(link);
+            link.click();
+            
+            // Cleanup
+            setTimeout(() => {
+                document.body.removeChild(link);
+                window.URL.revokeObjectURL(url);
+            }, 100);
+            
+            console.log(`✓ Download initiated: ${filename}`);
         } catch (error) {
-            animController.hideLoader();
-            console.error('File download error:', error);
-            this.showStatus('Error downloading file', 'error');
-            this.showErrorAlert(error.message);
+            console.error('Error triggering download:', error);
+            throw new Error('Failed to trigger file download');
         }
     }
 
@@ -199,6 +436,20 @@ class VideoDownloaderApp {
         } else {
             this.statusMessage.textContent = message;
             this.statusMessage.className = `status-message ${type}`;
+        }
+    }
+
+    showErrorAlert(message) {
+        this.alertIcon.textContent = '✕';
+        this.alertTitle.textContent = 'Oops! Something went wrong';
+        this.alertMessage.textContent = message;
+        this.alertButton.textContent = 'OK';
+        this.alertButton.onclick = () => this.closeAlert();
+
+        if (animController) {
+            animController.showModal('alert-modal');
+        } else {
+            this.alertModal.classList.add('active');
         }
     }
 

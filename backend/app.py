@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from datetime import datetime
+from pathlib import Path
 
 from config import get_settings
 from utils.validators import validate_video_url, sanitize_url
@@ -109,6 +110,39 @@ class DownloadRequest(BaseModel):
         }
 
 
+class QualityDownloadRequest(BaseModel):
+    """Video download request with quality selection."""
+    url: str
+    format_id: str = None  # Optional: specific format ID
+    quality: str = None    # Optional: quality string (e.g., "720p")
+    audio_only: bool = False
+    
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                "quality": "720p",
+                "audio_only": False
+            }
+        }
+
+
+class StreamDownloadRequest(BaseModel):
+    """Direct stream download request for client-side download."""
+    url: str
+    format_id: str = None
+    audio_only: bool = False
+    
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                "format_id": "22",
+                "audio_only": False
+            }
+        }
+
+
 # Middleware for rate limiting
 @app.middleware("http")
 async def rate_limit_middleware(request: Request, call_next):
@@ -165,6 +199,63 @@ async def health_check():
             "auto_cleanup": settings.CLEANUP_ENABLED
         }
     }
+
+
+@app.post("/api/video-info")
+async def get_video_options(request: DownloadRequest):
+    """
+    Get video information and available download options.
+    
+    Args:
+        request: Download request with video URL
+        
+    Returns:
+        dict: Video info with available formats
+    """
+    try:
+        # Validate URL
+        validation = validate_video_url(request.url)
+        if not validation["valid"]:
+            logger.warning(f"❌ Invalid URL: {request.url[:50]}... - {validation['message']}")
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "status": "error",
+                    "message": validation["message"],
+                    "error_code": "INVALID_URL"
+                }
+            )
+        
+        logger.info(f"📋 Getting video info for: {request.url[:50]}...")
+        
+        # Get video information
+        result = await download_manager.get_video_info(request.url)
+        
+        if result.get("status") == "success":
+            logger.info(f"✅ Video info retrieved: {result.get('title', 'Unknown')}")
+            return result
+        else:
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "status": "error",
+                    "message": result.get("message", "Failed to get video info"),
+                    "error_code": result.get("error_code", "INFO_ERROR")
+                }
+            )
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"❌ Info retrieval error: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail={
+                "status": "error",
+                "message": "Failed to retrieve video information",
+                "error_code": "INTERNAL_ERROR"
+            }
+        )
 
 
 @app.post("/api/download")
@@ -284,6 +375,129 @@ async def download_file(filename: str):
         raise HTTPException(
             status_code=500,
             detail="Error streaming file"
+        )
+
+
+@app.post("/api/download-direct")
+async def download_direct(request: StreamDownloadRequest, background_tasks: BackgroundTasks):
+    """
+    Direct stream download endpoint - sends file to browser for local download.
+    This endpoint downloads the video/audio temporarily and streams it directly
+    to the client's browser for local storage.
+    
+    Args:
+        request: Stream download request with URL and quality selection
+        background_tasks: Background task manager for cleanup
+        
+    Returns:
+        StreamingResponse: File stream that browser will download
+    """
+    try:
+        # Validate URL
+        validation = validate_video_url(request.url)
+        if not validation["valid"]:
+            logger.warning(f"❌ Invalid URL: {request.url[:50]}... - {validation['message']}")
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "status": "error",
+                    "message": validation["message"],
+                    "error_code": "INVALID_URL"
+                }
+            )
+        
+        logger.info(f"📥 Direct download requested for: {request.url[:50]}...")
+        logger.info(f"Format: {request.format_id}, Audio only: {request.audio_only}")
+        
+        # Download the file
+        download_result = await download_manager.stream_download(
+            request.url,
+            format_id=request.format_id,
+            audio_only=request.audio_only
+        )
+        
+        if download_result["status"] != "success":
+            logger.error(f"❌ Download failed: {download_result.get('message')}")
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "status": "error",
+                    "message": download_result.get("message", "Download failed"),
+                    "error_code": download_result.get("error_code", "DOWNLOAD_ERROR")
+                }
+            )
+        
+        filepath = download_result["filepath"]
+        filename = download_result["filename"]
+        file_size = download_result["size_bytes"]
+        mime_type = download_result["mime_type"]
+        
+        logger.info(f"✅ Download successful: {filename} ({download_result['size']})")
+        
+        # Determine content type and filename extension
+        if request.audio_only:
+            content_type = "audio/aac"
+            display_filename = filename.replace(".m4a", ".m4a")
+        else:
+            content_type = "video/mp4"
+            display_filename = filename.replace(".mp4", ".mp4")
+        
+        # Schedule file cleanup after streaming completes
+        async def cleanup_after_stream():
+            """Cleanup function to delete temp file after download"""
+            await asyncio.sleep(settings.STREAM_CLEANUP_DELAY)
+            try:
+                path = Path(filepath)
+                if path.exists():
+                    path.unlink()
+                    logger.info(f"🧹 Cleaned up temporary file: {filename}")
+            except Exception as e:
+                logger.error(f"Failed to cleanup file: {str(e)}")
+        
+        # Add cleanup task
+        background_tasks.add_task(cleanup_after_stream)
+        
+        # Stream the file to client with proper headers for browser download
+        async def file_generator():
+            """Generate file chunks for streaming"""
+            try:
+                with open(filepath, 'rb') as f:
+                    while True:
+                        chunk = f.read(settings.STREAM_CHUNK_SIZE)
+                        if not chunk:
+                            break
+                        yield chunk
+                logger.info(f"✅ Stream completed: {filename}")
+            except Exception as e:
+                logger.error(f"❌ Stream error: {str(e)}")
+                raise
+        
+        # Return streaming response with proper headers for browser download
+        return StreamingResponse(
+            file_generator(),
+            media_type=content_type,
+            headers={
+                "Content-Disposition": f'attachment; filename="{display_filename}"',
+                "Content-Length": str(file_size),
+                "Cache-Control": "no-cache, no-store, must-revalidate",
+                "Pragma": "no-cache",
+                "Expires": "0",
+                # Mobile-friendly headers
+                "Access-Control-Expose-Headers": "Content-Disposition, Content-Length",
+            }
+        )
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"❌ Direct download error: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail={
+                "status": "error",
+                "message": "Internal server error during download",
+                "error_code": "INTERNAL_ERROR"
+            }
         )
 
 

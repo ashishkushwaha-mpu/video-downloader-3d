@@ -38,20 +38,83 @@ class APIClient {
     }
 
     /**
-     * Download file from server
-     * @param {string} filename - Name of file to download
-     * @returns {Promise}
+     * Get video information and available formats
+     * @param {string} url - Video URL
+     * @returns {Promise} Video info with available formats
      */
-    async downloadFile(filename) {
+    async getVideoInfo(url) {
         try {
-            const response = await fetch(`${this.baseURL}/api/download/file/${filename}`);
+            const response = await fetch(`${this.baseURL}/api/video-info`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ url }),
+                timeout: this.timeout
+            });
+
+            const data = await response.json();
 
             if (!response.ok) {
-                throw new Error('File download failed');
+                throw new Error(data.detail?.message || data.message || 'Failed to get video info');
             }
 
+            return data;
+        } catch (error) {
+            throw new Error(error.message || 'Failed to retrieve video information');
+        }
+    }
+
+    /**
+     * Direct stream download - file streams to browser for local download
+     * @param {string} url - Video URL to download
+     * @param {string} formatId - Format ID to download (optional)
+     * @param {boolean} audioOnly - Download audio only (optional)
+     * @returns {Promise} Download blob and filename
+     */
+    async downloadDirect(url, formatId = null, audioOnly = false) {
+        try {
+            const response = await fetch(`${this.baseURL}/api/download-direct`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ 
+                    url, 
+                    format_id: formatId,
+                    audio_only: audioOnly 
+                }),
+                timeout: this.timeout
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(
+                    errorData.detail?.message || 
+                    errorData.message || 
+                    `Download failed with status ${response.status}`
+                );
+            }
+
+            // Get filename from response headers
+            const contentDisposition = response.headers.get('content-disposition');
+            let filename = 'download';
+            if (contentDisposition) {
+                const filenameMatch = contentDisposition.match(/filename="?([^"]*)"?/);
+                if (filenameMatch) {
+                    filename = filenameMatch[1];
+                }
+            }
+
+            // Get file blob
             const blob = await response.blob();
-            return blob;
+            
+            return {
+                success: true,
+                blob,
+                filename,
+                size: blob.size
+            };
         } catch (error) {
             throw new Error(error.message || 'Failed to download file');
         }

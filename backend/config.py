@@ -20,8 +20,11 @@ class Settings(BaseSettings):
     CORS_ORIGINS: list = [
         "http://localhost:3000",
         "http://localhost:8000",
+        "http://localhost:5500",
         "http://127.0.0.1:3000",
         "http://127.0.0.1:8000",
+        "http://127.0.0.1:5500",
+        "http://0.0.0.0:8000",
     ]
     CORS_ALLOW_CREDENTIALS: bool = True
     CORS_ALLOW_METHODS: list = ["*"]
@@ -38,7 +41,7 @@ class Settings(BaseSettings):
     ALLOWED_EXTENSIONS: list = ["mp4", "webm", "avi", "mov", "mkv", "flv", "wmv"]
     
     # Cleanup Settings
-    CLEANUP_ENABLED: bool = True
+    CLEANUP_ENABLED: bool = False
     CLEANUP_INTERVAL: int = 300  # seconds (5 minutes)
     FILE_RETENTION_TIME: int = 3600  # seconds (1 hour)
     
@@ -46,6 +49,13 @@ class Settings(BaseSettings):
     DOWNLOAD_TIMEOUT: int = 300  # seconds
     CHUNK_SIZE: int = 1024 * 1024  # 1MB
     MAX_RETRIES: int = 3
+    
+    # Streaming Settings (for direct downloads to client)
+    STREAM_CHUNK_SIZE: int = 256 * 1024  # 256KB chunks for streaming
+    STREAM_BUFFER_SIZE: int = 1024 * 1024  # 1MB buffer
+    STREAM_TIMEOUT: int = 600  # 10 minutes stream timeout
+    AUTO_DELETE_AFTER_STREAM: bool = True  # Auto-delete file after successful stream
+    STREAM_CLEANUP_DELAY: float = 2.0  # Delay before cleanup (seconds)
     
     # Supported Platforms
     SUPPORTED_PLATFORMS: list = [
